@@ -1,5 +1,5 @@
 from src.models import Apartment, Bill, Parameters, Tenant, TenantSettlement, Transfer, ApartmentSettlement
-from typing import List, Tuple
+from typing import List
 
 class Manager:
     def __init__(self, parameters: Parameters):
@@ -36,20 +36,20 @@ class Manager:
         return total_cost
 
     def get_settlement(self, apartment_key: str, year: int, month: int) -> ApartmentSettlement | None:
-        if month < 1 or month > 12:
-            raise ValueError("Month must be between 1 and 12")
-        if apartment_key not in self.apartments:
-            return None
         total_cost = self.get_apartment_costs(apartment_key, year, month)
         if total_cost is None:
             return None
-        
+
+        total_transfers = 0.0
+
         return ApartmentSettlement(
             key=f"{apartment_key}-{year}-{month}",
             apartment=apartment_key,
             year=year,
             month=month,
-            total_due_pln=total_cost
+            total_due_pln=total_cost,
+            total_transfers_pln=total_transfers,
+            balance_pln=total_transfers - total_cost
         )
     
     def create_tenants_settlements(self, apartment_settlement: ApartmentSettlement) -> List[TenantSettlement] | None:
@@ -61,14 +61,17 @@ class Manager:
         if not tenants_in_apartment:
             return []
         
+        share = apartment_settlement.total_due_pln / len(tenants_in_apartment)
+        total_transfers = 0.0
+
         return [
             TenantSettlement(
                 tenant=tenant.name,
                 apartment_settlement=apartment_settlement.key,
                 month=apartment_settlement.month,
                 year=apartment_settlement.year,
-                total_due_pln=apartment_settlement.total_due_pln / len(tenants_in_apartment)
+                total_due_pln=share,
+                total_transfers_pln=total_transfers,
+                balance_pln=total_transfers - share
             )
         for tenant in tenants_in_apartment ] 
-    
-    
